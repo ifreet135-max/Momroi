@@ -1,0 +1,28 @@
+name: Dung app iPhone
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dung IPA
+        run: |
+          set -euo pipefail
+          A=Payload/MomRoi.app; mkdir -p $A
+          xcrun -sdk iphoneos swiftc -swift-version 5 -O -parse-as-library -module-name MomRoi -target arm64-apple-ios15.0 ios/MomRoi.swift -o $A/MomRoi
+          cp ios/Info.plist web/index.html $A/
+          sips -z 120 120 icon.png --out $A/Icon60@2x.png >/dev/null
+          sips -z 180 180 icon.png --out $A/Icon60@3x.png >/dev/null
+          plutil -lint $A/Info.plist
+          printf 'APPL????' > $A/PkgInfo
+          zip -qry MomRoi.ipa Payload
+      - name: Dua len Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ban-moi >/dev/null 2>&1 || gh release create ban-moi --target "$GITHUB_SHA" --title "Mom Roi" --notes "File cai cho iPhone"
+          gh release upload ban-moi MomRoi.ipa --clobber
